@@ -10,7 +10,8 @@ chown -R mysql:mysql /run/mysqld /var/lib/mysql
 if [ ! -d "/var/lib/mysql/mysql" ]; then
     mariadb-install-db \
         --user=mysql \
-        --datadir=/var/lib/mysql
+        --datadir=/var/lib/mysql \
+        --skip-test-db
 
     mariadbd \
         --user=mysql \
