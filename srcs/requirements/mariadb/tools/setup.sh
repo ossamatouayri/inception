@@ -1,45 +1,34 @@
 #!/bin/sh
 set -eu
 
-MYSQL_PASSWORD=$(cat /run/secrets/db_password)
-MYSQL_ROOT_PASSWORD=$(cat /run/secrets/db_root_password)
-
+# Prepare the folders used by MariaDB.
 mkdir -p /run/mysqld
 chown -R mysql:mysql /run/mysqld /var/lib/mysql
 
-if [ ! -d "/var/lib/mysql/mysql" ]; then
-    mariadb-install-db \
-        --user=mysql \
-        --datadir=/var/lib/mysql \
-        --skip-test-db
+# Initialize MariaDB only on the first start.
+if [ ! -d /var/lib/mysql/mysql ]; then
+    mariadb-install-db --user=mysql --skip-test-db
 
-    mariadbd \
-        --user=mysql \
-        --datadir=/var/lib/mysql \
-        --skip-networking &
+    # Start MariaDB temporarily without network access.
+    mariadbd --user=mysql --skip-networking &
 
-    mariadb_pid=$!
-
+    # Wait until MariaDB is ready.
     until mariadb-admin ping --silent; do
         sleep 1
     done
 
+    # Create the database and users using values from .env.
     mariadb <<EOF
-CREATE DATABASE IF NOT EXISTS \`${MYSQL_DATABASE}\`;
-CREATE USER IF NOT EXISTS '${MYSQL_USER}'@'%' IDENTIFIED BY '${MYSQL_PASSWORD}';
+CREATE DATABASE \`${MYSQL_DATABASE}\`;
+CREATE USER '${MYSQL_USER}'@'%' IDENTIFIED BY '${MYSQL_PASSWORD}';
 GRANT ALL PRIVILEGES ON \`${MYSQL_DATABASE}\`.* TO '${MYSQL_USER}'@'%';
 ALTER USER 'root'@'localhost' IDENTIFIED BY '${MYSQL_ROOT_PASSWORD}';
 FLUSH PRIVILEGES;
 EOF
 
-    mariadb-admin \
-        --user=root \
-        --password="$MYSQL_ROOT_PASSWORD" \
-        shutdown
-
-    wait "$mariadb_pid"
+    # Stop the temporary MariaDB server.
+    mariadb-admin -uroot -p"$MYSQL_ROOT_PASSWORD" shutdown
 fi
 
-exec mariadbd \
-    --user=mysql \
-    --datadir=/var/lib/mysql
+# Start MariaDB normally.
+exec mariadbd --user=mysql
