@@ -6,7 +6,6 @@ cd /var/www/html
 
 if [ ! -f wp-load.php ]; then
     wp core download --allow-root
-
 fi
 
 if [ ! -f wp-config.php ]; then
@@ -16,8 +15,13 @@ if [ ! -f wp-config.php ]; then
         --dbpass="$MYSQL_PASSWORD" \
         --dbhost=mariadb \
         --allow-root
-
 fi
+
+wp config set WP_REDIS_HOST redis --allow-root
+
+until wp db check --allow-root >/dev/null 2>&1; do
+    sleep 2
+done
 
 if ! wp core is-installed --allow-root; then
     wp core install \
@@ -28,6 +32,13 @@ if ! wp core is-installed --allow-root; then
         --admin_email="$WORDPRESS_ADMIN_EMAIL" \
         --allow-root
 fi
+
+if ! wp plugin is-installed redis-cache --allow-root; then
+    wp plugin install redis-cache --allow-root
+fi
+
+wp plugin activate redis-cache --allow-root
+wp redis enable --allow-root
 
 mkdir -p /run/php
 exec php-fpm8.2 -F

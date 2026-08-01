@@ -4,7 +4,9 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         php-fpm \
         php-cli \
+        php-redis \
         php-mysql \
+        mariadb-client \
         curl \
         ca-certificates \
     && rm -rf /var/lib/apt/lists/*
