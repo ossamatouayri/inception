@@ -53,6 +53,40 @@ services:
       - inception
     restart: unless-stopped
 
+  website:
+    build: ./requirements/bonus/website
+    image: website:inception
+    container_name: website
+    ports:
+      - "8080:80"
+    networks:
+      - inception
+    restart: unless-stopped
+  adminer:
+    build: ./requirements/bonus/adminer
+    image: adminer:inception
+    container_name: adminer
+    depends_on:
+      - mariadb
+    ports:
+      - "8081:8080"
+    networks:
+      - inception
+    restart: unless-stopped
+
+  portainer:
+    build: ./requirements/bonus/portainer
+    image: portainer:inception
+    container_name: portainer
+    ports:
+      - "9443:9443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - portainer_data:/data
+    networks:
+      - inception
+    restart: unless-stopped
+
   nginx:
     build:
       context: ./requirements/nginx
@@ -71,6 +105,7 @@ services:
 volumes:
   mariadb_data:
   wordpress_data:
+  portainer_data:
 
 networks:
   inception:
