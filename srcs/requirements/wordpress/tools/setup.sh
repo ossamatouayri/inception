@@ -40,5 +40,9 @@ fi
 wp plugin activate redis-cache --allow-root
 wp redis enable --allow-root
 
+# Allow PHP and FTP to update shared WordPress files.
+chown -R www-data:www-data /var/www/html
+chmod -R g+rwX /var/www/html
+
 mkdir -p /run/php
 exec php-fpm8.2 -F
